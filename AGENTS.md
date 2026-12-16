@@ -3,7 +3,7 @@
 For an explicit setup request on an unlocked Mac with macOS 26+, run this in the agent's local shell and wait for exit.
 
 ```sh
-npx -y https://github.com/PallavAg/skydive-mac-cli/releases/download/v1.1.0/skydive-mac-cli-1.1.0.tgz setup --json
+npx -y skydive-mac-cli@1.1.0 setup --json
 ```
 
 This installs or updates the bundled skill for the user, prepares the release binary in a private cache and opens Skydive if needed. Use `setup --project --json` from the intended project for a project-only skill. Use `--setup --json` for app setup without installing the skill and `--check --json` for a passive readiness check.

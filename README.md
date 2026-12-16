@@ -3,7 +3,7 @@
 Give [ChatGPT Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) a task from any shell-capable agent on your Mac. Get the result back as text, lines or structured JSON.
 
 ```sh
-npx -y https://github.com/PallavAg/skydive-mac-cli/releases/download/v1.1.0/skydive-mac-cli-1.1.0.tgz setup
+npx -y skydive-mac-cli setup
 ```
 
 Installs or updates the agent skill, checks permissions and opens Skydive if needed. Start a new agent session to pick it up. Use `setup --project` for just the current project. No PATH changes.
@@ -11,7 +11,7 @@ Installs or updates the agent skill, checks permissions and opens Skydive if nee
 ## Try it
 
 ```sh
-npx -y https://github.com/PallavAg/skydive-mac-cli/releases/download/v1.1.0/skydive-mac-cli-1.1.0.tgz --demo
+npx -y skydive-mac-cli --demo
 ```
 
 On this [sample board](https://github.com/PallavAg/skydive-mac-cli/blob/main/Examples/Departures.swift) an agent can ask for the first express after 09:00 with `--format json`. The demo above uses a fresh on-screen calculation.
@@ -36,7 +36,7 @@ Paste this into your agent on the Mac.
 
 > Set up https://github.com/PallavAg/skydive-mac-cli on this Mac. Follow AGENTS.md and verify readiness.
 
-[Agent skill](https://skills.sh/pallavag/skydive-mac-cli/skydive-mac-cli) · [Portable instructions](https://github.com/PallavAg/skydive-mac-cli/blob/main/skills/skydive-mac-cli/SKILL.md) · [Native downloads](https://github.com/PallavAg/skydive-mac-cli/releases/latest)
+[Agent skill](https://skills.sh/pallavag/skydive-mac-cli/skydive-mac-cli) · [Portable instructions](https://github.com/PallavAg/skydive-mac-cli/blob/main/skills/skydive-mac-cli/SKILL.md) · [npm](https://www.npmjs.com/package/skydive-mac-cli) · [Native downloads](https://github.com/PallavAg/skydive-mac-cli/releases/latest)
 
 ## Before running
 

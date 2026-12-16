@@ -7,7 +7,7 @@ Use an unlocked Mac with macOS 26+, [ChatGPT with Skydive access](https://help.o
 Run from the terminal or agent host that will control the Mac. Use Node.js LTS with npm or a [native download](https://github.com/PallavAg/skydive-mac-cli/releases/latest).
 
 ```sh
-npx -y https://github.com/PallavAg/skydive-mac-cli/releases/download/v1.1.0/skydive-mac-cli-1.1.0.tgz setup --json
+npx -y skydive-mac-cli@1.1.0 setup --json
 ```
 
 - `setup` installs the skill in `~/.agents/skills/skydive-mac-cli` and detected Claude Code and Cursor directories. It caches the CLI without changing PATH. Start a new agent session afterward.
@@ -22,11 +22,11 @@ The bundled launcher checks its cached binary against the release SHA-256. On fi
 
 ## Choose the output
 
-In the examples below replace `skydive-mac-cli` with the `npx` command above, omitting `setup --json`, or run the native binary directly. The setup command leaves PATH alone.
+Run these examples with npx or use the native binary directly.
 
 ```sh
-skydive-mac-cli --format lines "List the visible headings in order."
-skydive-mac-cli --json --format json - <<'TASK'
+npx -y skydive-mac-cli --format lines "List the visible headings in order."
+npx -y skydive-mac-cli --json --format json - <<'TASK'
 Read the visible Departures board. Return an array of objects with time,
 destination and platform as strings. Preserve leading zeros. Do not click.
 TASK
