@@ -24,8 +24,12 @@ bin/$(NAME): build/$(NAME)-arm64 build/$(NAME)-x86_64 | bin
 	codesign --force --sign - --identifier io.github.pallavag.$(NAME) $@
 	codesign --verify --strict --all-architectures $@
 
-test: build/$(NAME)
+build/title-tests: tests/TitleReplyTests.swift $(filter-out Sources/main.swift,$(SRC)) | build
+	xcrun swiftc -swift-version 5 -warnings-as-errors $^ -o $@
+
+test: build/$(NAME) build/title-tests
 	/bin/sh tests/cli.sh $<
+	./build/title-tests
 
 check: build/$(NAME)
 	$< --check
@@ -33,16 +37,22 @@ check: build/$(NAME)
 live: build/$(NAME)
 	$< --setup
 	$< --timing --demo
+	sleep 1
+	$< --timing --shortcut --demo
+	sleep 2
 	$< --timing --panel --demo
 
 install: build/$(NAME)
 	install -d "$(DESTDIR)$(BINDIR)"
 	install -m 755 $< "$(DESTDIR)$(BINDIR)/$(NAME)"
 
-.PHONY: test-package desktop
+.PHONY: test-package desktop desktop-title
 test-package: universal
 	/bin/sh tests/package.sh
 	/bin/sh tests/launcher.sh
 
 desktop: build/$(NAME)
 	/bin/sh tests/desktop.sh
+
+desktop-title: build/$(NAME)
+	/bin/sh tests/desktop.sh --title

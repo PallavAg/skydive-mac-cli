@@ -7,7 +7,8 @@ Use Xcode or the Apple command line tools with a recent Swift compiler. From a t
 | `make test` | Local build, arguments, input limits, JSON and exit codes |
 | `make test-package` | Universal build, npm allowlist, signature, version and offline npx invocation in a temporary directory |
 | `make check` | Readiness on this desktop without opening the composer |
-| `make live` | Real setup and two live math requests, one per reply mode |
+| `make live` | Real setup and three live math requests with automatic selection, shortcut and panel |
+| `make desktop-title` | One real sample-board request requiring [task titles](docs/title-replies.md) |
 | `make desktop` | A sample departure board and one real request with assertions against the visible data |
 | `make install` | Install the local build to `~/.local/bin`. Override with `PREFIX` or `DESTDIR` |
 
@@ -18,6 +19,9 @@ Tests in CI use no Skydive account, desktop interaction or publication credentia
 - `Sources/Installer.swift` installs the packaged agent instructions without touching PATH.
 - `Sources/Setup.swift` checks permissions, verifies app identities and starts Skydive via ChatGPT.
 - `Sources/Session.swift` checks the composer, sends one verified draft and cleans up on exit.
+- `Sources/TitleTask.swift` and `Sources/TitleReply.swift` match and read completed task titles.
+- `Sources/Answer.swift` validates text, lines and structured JSON.
+- `Sources/DemoCard.swift` displays a fresh calculation for a live title demo.
 - `Sources/Reply.swift` owns the native panel and temporary Carbon shortcut.
 - `Sources/Command.swift` parses inputs, guards concurrency and formats machine output.
 - `Sources/main.swift` coordinates the run and the reply deadline.

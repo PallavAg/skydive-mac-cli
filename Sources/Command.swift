@@ -4,36 +4,44 @@ import Carbon.HIToolbox
 
 // MARK: - Command line
 
-let version = "1.0.0"
+let version = "1.1.0"
 let help = """
-  skydive-mac-cli  ·  Send a desktop task to Skydive and print the answer
+  skydive-mac-cli  ·  Run a task in visible Mac apps through ChatGPT Skydive
 
-    skydive-mac-cli setup          Install the agent skill and prepare Skydive
-    skydive-mac-cli setup --project  Install only in the current project
-    skydive-mac-cli [options] "task"
-    skydive-mac-cli [options] -    Read the task from stdin
-    skydive-mac-cli --demo         Solve a fresh on-screen problem
-    skydive-mac-cli --setup        Request permissions and start Skydive
-    skydive-mac-cli --check        Check readiness without sending a task
+    skydive-mac-cli setup [--project]    Install or update the skill and prepare Skydive
+    skydive-mac-cli [options] "task"     Print the answer
+    skydive-mac-cli [options] -          Read a task from stdin
+    skydive-mac-cli --check --json       Inspect readiness without launching apps
+    skydive-mac-cli --setup              Prepare Skydive without installing the skill
+    skydive-mac-cli --demo               Verify a fresh on-screen calculation
 
-    --no-launch         Require a running Skydive and suppress permission requests
-    --panel             Keep a small reply panel visible instead of using a shortcut
-    --timeout SECONDS   Response deadline (default 90, or SKY_TIMEOUT)
-    --json              Emit one JSON object, including on failure
-    --timing            Print milestone times to stderr
-    --quiet             Suppress interactive progress
-    --version           Print the version
-    -h, --help          Show this help
+  Output
+    --json                  Return a JSON envelope with status, mode and answer
+    --format text|lines|json  Request text (default), separate lines, or a JSON object/array
+    --timing                Print milestones on stderr
+    --quiet                 Hide interactive progress
+    --timeout SECONDS       Response deadline (default 90, or SKY_TIMEOUT)
 
-    skydive-mac-cli "Which tab is selected in Safari?"
-    skydive-mac-cli --json --timeout 120 "Find the first train from Boston to Providence tomorrow"
+  Desktop
+    --title                 Require a task-title reply, with no result window
+    --shortcut              Require the reply window opened via Control-Option-Command-J
+    --panel                 Show the reply window from the start
+    --no-activate           Require a warm composer and title replies. Implies --no-launch
+    --keep-open             Leave the composer open for more title requests
+    --no-launch             Require existing permissions and a running Skydive
+    --version               Print the version
+    -h, --help              Show this help
 
-  Run one trusted task at a time on an unlocked Mac with macOS 26+.
-  The CLI starts Skydive through ChatGPT when needed.
-  Requires Accessibility. Skydive can see and control your real desktop.
-  The CLI temporarily reserves Control-Option-Command-J to open a reply field.
-  If unavailable, it uses --panel. Press Ctrl-C to cancel. Voice may start
-  briefly when opening Skydive. Keep the keyboard free while it works.
+    skydive-mac-cli "Which window is in front?"
+    skydive-mac-cli --format lines "List the visible headings in order"
+    skydive-mac-cli --json --format json "Read the table into an array of objects"
+
+  Use one trusted task at a time on an unlocked Mac with macOS 26+.
+  Skydive sees and controls the real desktop. Voice may start briefly.
+  Answers normally go in Skydive's local task titles and may be retained.
+  If unavailable, the CLI selects a shortcut or panel before sending.
+  Keep secrets out of tasks and answers. Ctrl-C stops waiting. Check the
+  outcome before retrying a submitted task.
   """
 
 func now() -> Double { ProcessInfo.processInfo.systemUptime }
@@ -59,10 +67,16 @@ struct Failure: Error {
 struct Options {
   var setup = false, noLaunch = false, install = false, project = false
   var demo = false, check = false, panel = false, timing = false, quiet = false, json = false
+  var noActivate = false, keepOpen = false
+  var shortcut = false, title = false
+  var format = AnswerFormat.text
+  var needsTitle: Bool { title || noActivate || keepOpen }
+  var usesWindow: Bool { panel || shortcut }
   var task = ""
   let timeout: Double
   init(_ args: [String]) throws {
     var seconds = ProcessInfo.processInfo.environment["SKY_TIMEOUT"] ?? "90"
+    var formatSpecified = false
     var positional = [String]()
     var flags = true
     var it = args.makeIterator()
@@ -73,6 +87,18 @@ struct Options {
       }
       switch arg {
       case "--": flags = false
+      case "--title": title = true
+      case "--shortcut": shortcut = true
+      case "--format":
+        guard !formatSpecified, let raw = it.next(), let parsed = AnswerFormat(rawValue: raw) else {
+          throw Failure("Choose one --format value from text, lines or json.", 64)
+        }
+        format = parsed
+        formatSpecified = true
+      case "--no-activate":
+        noActivate = true
+        noLaunch = true
+      case "--keep-open": keepOpen = true
       case "--panel": panel = true
       case "--json": json = true
       case "--check": check = true
@@ -99,6 +125,15 @@ struct Options {
       throw Failure("Timeout must be a positive number.", 64)
     }
     timeout = n
+    guard !(panel && shortcut), !(needsTitle && usesWindow) else {
+      throw Failure(
+        "Choose one reply mode. --no-activate and --keep-open require title replies.", 64)
+    }
+    guard !(setup && (needsTitle || usesWindow)), !(check && keepOpen),
+      !(formatSpecified && (check || setup || demo))
+    else {
+      throw Failure("Use --format with a task. Setup cannot select a reply mode.", 64)
+    }
     let modes = [check, demo, setup].filter { $0 }.count
     guard !project || install, !(setup && noLaunch), positional.count + modes == 1 else {
       throw Failure(
@@ -131,6 +166,14 @@ struct Options {
     guard task.rangeOfCharacter(from: .controlCharacters) == nil else {
       throw Failure("Unsupported control character in task.", 64)
     }
+    try checkTaskLength(task)
+  }
+}
+
+func checkTaskLength(_ instructions: String) throws {
+  guard Session.prefix.utf8.count + instructions.utf8.count <= 8192 else {
+    throw Failure(
+      "Shorten the task. The limit is 8192 UTF-8 bytes including reply instructions.", 64)
   }
 }
 
@@ -151,6 +194,7 @@ final class Console {
   let start = now()
   var timing = false, interactive = false
   var mode: String?
+  var fallback: String?
   var drawn = false
   var ms: Int { Int((now() - start) * 1000) }
   func erase() {
@@ -172,17 +216,25 @@ final class Console {
     erase()
     stderrWrite(text + "\n")
   }
-  func emit(_ fields: [String: Any]) {
+  func emit(_ fields: [String: Any], validatedJSON: String? = nil) {
     erase()
     var obj = fields
     obj["version"] = version
     obj["submitted"] = submitted
     if let mode { obj["mode"] = mode }
+    if let fallback { obj["fallback_reason"] = fallback }
     if !Installer.installed.isEmpty { obj["skill_paths"] = Installer.installed }
     obj["elapsed_ms"] = ms
     if var data = try? JSONSerialization.data(
       withJSONObject: obj, options: [.sortedKeys, .withoutEscapingSlashes])
     {
+      if let validatedJSON {
+        // The payload has been validated and compacted by Answer.
+        data.removeLast()
+        data.append(contentsOf: ",\"data\":".utf8)
+        data.append(contentsOf: validatedJSON.utf8)
+        data.append(125)
+      }
       data.append(10)
       FileHandle.standardOutput.write(data)
     }

@@ -1,42 +1,49 @@
 # skydive-mac-cli
 
-Give [ChatGPT Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) a task on your Mac. Get the answer back as text or JSON in any shell-capable agent.
+Give [ChatGPT Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) a task from any shell-capable agent on your Mac. Get the result back as text, lines or structured JSON.
 
 ```sh
-npx -y skydive-mac-cli setup
-npx -y skydive-mac-cli --json "Read the Departures window. Which express leaves next after 09:00?"
+npx -y https://github.com/PallavAg/skydive-mac-cli/releases/download/v1.1.0/skydive-mac-cli-1.1.0.tgz setup
 ```
 
-<p><img width="53%" src="https://raw.githubusercontent.com/PallavAg/skydive-mac-cli/main/docs/images/departures.png" alt="A demo departures board with a local train at 09:03 and an express at 09:16"> &nbsp; <img width="42%" src="https://raw.githubusercontent.com/PallavAg/skydive-mac-cli/main/docs/images/reply.png" alt="Skydive returning Harbor Point, 09:16, platform 07"></p>
+Installs or updates the agent skill, checks permissions and opens Skydive if needed. Start a new agent session to pick it up. Use `setup --project` for just the current project. No PATH changes.
 
-Actual [sample board](https://github.com/PallavAg/skydive-mac-cli/blob/main/Examples/Departures.swift) and reply. The result field appears only when Skydive calls for it.
+## Try it
+
+```sh
+npx -y https://github.com/PallavAg/skydive-mac-cli/releases/download/v1.1.0/skydive-mac-cli-1.1.0.tgz --demo
+```
+
+On this [sample board](https://github.com/PallavAg/skydive-mac-cli/blob/main/Examples/Departures.swift) an agent can ask for the first express after 09:00 with `--format json`. The demo above uses a fresh on-screen calculation.
+
+<img width="540" src="https://raw.githubusercontent.com/PallavAg/skydive-mac-cli/main/docs/images/departures.png" alt="Departures board showing the 09:16 express to Harbor Point on platform 07">
 
 ```json
-{"answer":"Harbor Point, 09:16, platform 07","elapsed_ms":3608,"mode":"shortcut","ok":true,"submitted":true,"version":"1.0.0"}
+{"destination":"Harbor Point","time":"09:16","platform":"07"}
 ```
+
+| Need | Use |
+| --- | --- |
+| Human-readable answer | A quoted task or `-` for stdin |
+| One item per line | `--format lines` |
+| Agent status and parsed data | `--json --format json` |
+| Readiness without launching apps | `--check --json` |
+| No CLI focus switch on a warm session | `--no-activate` |
 
 ## Set up an agent
 
-`setup` installs the skill in `~/.agents/skills` and detected Claude Code and Cursor directories, caches the CLI and checks Skydive. Use `setup --project` for the current project only. No PATH changes. Start a new agent session to pick up the skill.
+Paste this into your agent on the Mac.
 
 > Set up https://github.com/PallavAg/skydive-mac-cli on this Mac. Follow AGENTS.md and verify readiness.
 
-Alternatively, install just the [skill](https://skills.sh/pallavag/skydive-mac-cli/skydive-mac-cli) for other compatible agents.
-
-```sh
-npx -y skills add PallavAg/skydive-mac-cli --skill skydive-mac-cli -y
-```
-
-No skill loader? Read [SKILL.md](https://github.com/PallavAg/skydive-mac-cli/blob/main/skills/skydive-mac-cli/SKILL.md) and use the CLI directly. [Native downloads](https://github.com/PallavAg/skydive-mac-cli/releases/latest) work without Node.
+[Agent skill](https://skills.sh/pallavag/skydive-mac-cli/skydive-mac-cli) · [Portable instructions](https://github.com/PallavAg/skydive-mac-cli/blob/main/skills/skydive-mac-cli/SKILL.md) · [Native downloads](https://github.com/PallavAg/skydive-mac-cli/releases/latest)
 
 ## Before running
 
-Use an unlocked **macOS 26+** desktop with ChatGPT and Skydive access. The CLI opens Skydive through ChatGPT when needed. Approve the macOS permission prompts yourself. Skydive sees and operates your real desktop. Give it one trusted task at a time.
+Use an unlocked **macOS 26+** desktop with ChatGPT and Skydive access. Only you can grant macOS permissions. Skydive sees and controls your real desktop. Give it one trusted task at a time.
 
-- `--check --json` inspects readiness without launching anything.
-- `--demo` tests a real round trip with a fresh on-screen problem.
-- `--panel` avoids the temporary ⌃⌥⌘J shortcut. Use `--help` for more.
+Replies normally come from the completed [task title](https://github.com/PallavAg/skydive-mac-cli/blob/main/docs/title-replies.md), which Skydive can retain. Avoid secrets. Use `--panel` or `--shortcut` to skip the local task database. If titles are unavailable, the CLI selects a window before sending. It never automatically repeats a submitted task.
 
-[Agent setup](https://github.com/PallavAg/skydive-mac-cli/blob/main/AGENTS.md) · [Permissions, JSON and recovery](https://github.com/PallavAg/skydive-mac-cli/blob/main/docs/usage.md) · [Build and test](https://github.com/PallavAg/skydive-mac-cli/blob/main/CONTRIBUTING.md) · [MIT](https://github.com/PallavAg/skydive-mac-cli/blob/main/LICENSE)
+[Usage and recovery](https://github.com/PallavAg/skydive-mac-cli/blob/main/docs/usage.md) · [Benchmarks](https://github.com/PallavAg/skydive-mac-cli/blob/main/docs/benchmarks.md) · [Build](https://github.com/PallavAg/skydive-mac-cli/blob/main/CONTRIBUTING.md) · [MIT](https://github.com/PallavAg/skydive-mac-cli/blob/main/LICENSE)
 
 Independent project. Uses macOS Accessibility and English UI labels. No OpenAI affiliation.

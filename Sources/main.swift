@@ -14,7 +14,7 @@ func makeInstructions(_ options: Options, hot: Bool) -> String {
     options.demo
     ? "Use only Skydive Result. " + (hot ? open + " " : "")
       + "Solve the multiplication in its header. Return only the number."
-    : options.task + " " + destination
+    : options.task + options.format.instructions + " " + destination
   return task
     + " Verify that Skydive Result is visible. Enter the final answer in its Result field and press Return once. If blocked, start the answer with \(blocked) and explain briefly. Never type the reply elsewhere. Stop after submitting."
 }
@@ -97,19 +97,32 @@ func run() throws {
   let session = Session(target)
   if cold {
     try session.settleAfterLaunch()
-  } else if !options.check, session.launcher() != nil, session.idle(), session.field() == nil {
+  } else if !options.check, !options.noActivate, session.launcher() != nil, session.idle(),
+    session.field() == nil
+  {
     session.refreshLauncher()
   }
   try session.check()
+  // Only probe compatible local metadata before composing. Explicit window
+  // requests never open a task database. No fallback path can resend a task.
+  let store = try preferredStore(options) { try TitleStore() }
+  let preferred = store != nil ? "title" : options.panel ? "panel" : "shortcut"
+  if options.noActivate && !session.warm { throw Session.coldComposer }
   if options.check || options.setup {
     console.erase()
     if options.json {
-      console.emit([
+      var status: [String: Any] = [
         "ok": true, "ready": true, "composer": session.opened ? "closed" : "empty",
         "version": version, "launched": cold, "accessibility": true,
-      ])
+      ]
+      status["composer_warm"] = session.warm
+      status["preferred_mode"] = preferred
+      if !options.usesWindow { status["title_available"] = store != nil }
+      console.emit(status)
     } else {
-      print(session.opened ? "Ready (composer closed)" : "Ready (empty composer)")
+      let state =
+        session.opened ? "composer closed" : session.warm ? "composer ready" : "composer open"
+      print("Ready (\(state), \(preferred) replies)")
       if options.setup {
         if options.install { print("Open a new agent session and ask it to use Skydive.") }
         print("Try a real task with npx -y skydive-mac-cli --demo")
@@ -118,13 +131,32 @@ func run() throws {
     return
   }
   console.stage("Starting", live: "Opening Skydive")
+  if let store {
+    console.mode = "title"
+    let reply = try titleTask(TitleRequest(format: options.format), options, session, store)
+    if reply.blocked { throw Failure(reply.answer, 4) }
+    try Answer(reply.answer, format: reply.lines ? .lines : options.format).output(
+      envelope: options.json)
+    return
+  }
+  if !options.usesWindow {
+    console.note("Local task titles unavailable. Using a reply window.")
+  }
   let app = NSApplication.shared
   app.setActivationPolicy(.accessory)
   let receiver = Receiver(demo: options.demo)
   let shortcut = ReplyShortcut(receiver)
   let hot = !options.panel && shortcut.register()
-  console.mode = hot ? "shortcut" : "panel"
-  if !hot && !options.panel { console.note("Reply shortcut unavailable. Using the visible panel.") }
+  console.mode = hot || options.shortcut ? "shortcut" : "panel"
+  if !hot && options.shortcut {
+    throw Failure(
+      "Reply shortcut unavailable. Use --panel for a visible reply window.", 69,
+      "shortcut_unavailable")
+  }
+  if !hot && !options.panel {
+    console.fallback = "shortcut_unavailable"
+    console.note("Reply shortcut unavailable. Using the visible panel.")
+  }
   var completed = false
   defer {
     receiver.armed = false
@@ -134,7 +166,9 @@ func run() throws {
     shortcut.release()
     console.stage("Finished")
   }
-  try session.prepare(makeInstructions(options, hot: hot))
+  let instructions = makeInstructions(options, hot: hot)
+  try checkTaskLength(instructions)
+  try session.prepare(instructions)
   if !hot { receiver.show(focus: false) }
   receiver.armed = true
   let deadline = now() + options.timeout
@@ -152,12 +186,7 @@ func run() throws {
       throw Failure("Demo failed. Expected \(receiver.expected), received \(answer).", 3)
     }
   }
-  if options.json {
-    console.emit(["ok": true, "answer": answer])
-  } else {
-    print(answer)
-    fflush(stdout)
-  }
+  try Answer(answer, format: options.format).output(envelope: options.json)
 }
 do {
   try run()

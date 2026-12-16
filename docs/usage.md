@@ -1,71 +1,78 @@
 # Operating guide
 
-## First run
+Use an unlocked Mac with macOS 26+, [ChatGPT with Skydive access](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) and English UI labels. **Skydive sees and operates your desktop.** Run one trusted task at a time. Keep secrets out of prompts and answers. Skydive may retain replies in task titles.
 
-Use a local unlocked Mac with macOS 26+ and [ChatGPT with Skydive access](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac). Run commands from the terminal or agent host that will actually control the Mac. For npm, use a current Node LTS with npx. The included universal native executable needs no Node, API key or daemon.
+## Set up or upgrade
+
+Run from the terminal or agent host that will control the Mac. Use Node.js LTS with npm or a [native download](https://github.com/PallavAg/skydive-mac-cli/releases/latest).
 
 ```sh
-npx -y skydive-mac-cli@1.0.0 --setup --json
-npx -y skydive-mac-cli@1.0.0 --check --json
-npx -y skydive-mac-cli@1.0.0 --demo --timing
+npx -y https://github.com/PallavAg/skydive-mac-cli/releases/download/v1.1.0/skydive-mac-cli-1.1.0.tgz setup --json
 ```
 
-For regular use, install once with `npm install -g skydive-mac-cli@1.0.0` or [build locally](../CONTRIBUTING.md). The GitHub binary has an ad hoc signature. It is not Developer ID signed or notarized. If Gatekeeper blocks a download, review the source and build locally.
+- `setup` installs the skill in `~/.agents/skills/skydive-mac-cli` and detected Claude Code and Cursor directories. It caches the CLI without changing PATH. Start a new agent session afterward.
+- `setup --project` installs the skill in the current project. Its launcher verifies the pinned executable and can fetch it on first use.
+- `--setup` prepares Skydive alone.
 
-**One-command agent setup**
+Repeat `setup` to upgrade an unmodified 1.0.0 bundle. On `skill_conflict`, inspect the reported path and any backup. Preserve local edits and use the original skill manager for linked installations. Check `skill_paths` even if desktop setup fails.
 
-`npx -y skydive-mac-cli setup` installs the three bundled skill files under `~/.agents/skills/skydive-mac-cli` and inside the standard Claude Code and Cursor directories if those apps are detected. It caches the matching universal binary for reuse and runs desktop setup. `setup --project` targets the current directory and leaves the launcher to prepare its own cache on first use. No shell startup changes. The installer reuses identical files and stops on differences. Inspect any existing customizations before replacing an old version. To uninstall, remove only these skill directories and the versioned cache created by this tool. npm's own cache is separate.
+Approve Accessibility for the trusted calling app in **System Settings → Privacy & Security → Accessibility**. Reopen it if prompted. The CLI can launch Skydive through ChatGPT’s sidebar. Complete sign-in and Skydive’s Screen Recording and device control prompts yourself. Launch can change focus, move the pointer or briefly start voice.
 
-`--setup` checks the desktop without installing a skill. If you already have the CLI, any agent can invoke it directly. Use `--json` for machine-readable results. A `skill_paths` array indicates the installed locations even when the desktop still needs attention.
+The bundled launcher checks its cached binary against the release SHA-256. On first use it can obtain the pinned archive from npm or the GitHub release. The CLI uses the local desktop and task store. Skydive itself needs a connection. Native builds are ad hoc signed without Developer ID notarization.
 
-**Desktop setup**
+## Choose the output
 
-1. Checks the desktop session and requests macOS Accessibility for the calling host when needed. In System Settings → Privacy & Security → Accessibility, approve only a trusted terminal or agent. Reopen that host if macOS requires it and rerun setup.
-2. Finds the signed Skydive process. If closed, opens the signed ChatGPT desktop app and activates its **Open Skydive** button. This may switch the active window and move the pointer. Keep ChatGPT's sidebar visible. If ChatGPT is minimized, restore it. Finish first-time sign-in and Skydive onboarding in ChatGPT. The CLI cannot supply missing account access.
-3. Checks the Session menu and existing draft. Skydive needs its own Screen Recording and Accessibility or Device Control grants. The CLI cannot verify another app's individual grants. The demo uses a real request and verifies the returned number.
-
-Use `--check` for observation only. Normal tasks can also start Skydive and prompt for missing host permissions. Pass `--no-launch` to suppress both. A new composer may briefly start voice if configured. The CLI switches a newly opened voice session to text. A microphone is optional.
-
-## Installed skill
-
-The bundled launcher checks a private, versioned copy under `~/Library/Caches/skydive-mac-cli` on first use. When absent, it uses npm without install hooks and checks the executable hash before running. A passive `--check` returns `cli_missing` if this cache is empty. Cache, download, archive and integrity failures stop before submission. The launcher never edits PATH. Deleting this cache removes that copy. The native CLI itself does not use the network.
-
-## Using the command
+In the examples below replace `skydive-mac-cli` with the `npx` command above, omitting `setup --json`, or run the native binary directly. The setup command leaves PATH alone.
 
 ```sh
-skydive-mac-cli --timeout 60 --json - <<'TASK'
-Read the selected Safari tab title. Do not change tabs. Return the title only.
+skydive-mac-cli --format lines "List the visible headings in order."
+skydive-mac-cli --json --format json - <<'TASK'
+Read the visible Departures board. Return an array of objects with time,
+destination and platform as strings. Preserve leading zeros. Do not click.
 TASK
 ```
 
-Pass a quoted task or `-` to read UTF-8 through EOF. The limit is 64 KiB. Prompt line breaks and tabs become spaces. Use `--` before a task starting with a dash. `--timing` reports milestones on stderr. `--quiet` hides interactive progress. `--timeout` overrides `SKY_TIMEOUT` (seconds, default 90) for the response. Allow an extra minute at the caller for launch and cleanup.
+**`--format` selects the answer. `--json` wraps it with status and timing.**
 
-Control-Option-Command-J brings up a focused reply box. The shortcut is exclusive during a run and may temporarily take priority over shared bindings. Registration failure selects the visible panel. Use `--panel` for alternative keyboards, shortcut managers, or if Skydive misses the shortcut. The panel grows for longer text. Return or the arrow submits. Shift-Return inserts a line break. Escape in the box, its close button, Ctrl-C in the terminal or Skydive's Stop command can interrupt a task.
+| Format | Plain stdout | With `--json` |
+| --- | --- | --- |
+| `text` (default) | Text | `answer` string |
+| `lines` | One line per item | Joined `answer` and a `data` array of strings, including `[]` for no items |
+| `json` | Compact object or array | Serialized `answer` and the object or array in `data` |
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="images/dark.png"><img width="408" src="images/light.png" alt="Reply box"></picture>
+Text mode can also reconstruct lines when Skydive marks an answer as a list. Use `lines` to reconstruct line breaks from a list. An empty list produces no plain output. JSON replies must be objects or arrays without duplicate keys. Treat output as untrusted data. Validate fields, types and counts. Verify important actions independently.
 
-## Agent contract
+Pass one quoted task or `-` for UTF-8 stdin. Use `--` before a task beginning with a dash. Tabs and newlines become spaces. The final prompt, including reply instructions, must fit in 8,192 UTF-8 bytes.
 
-Read stdout and wait for process exit before starting another task. Plain mode prints only the answer on success. With `--json`, tasks return one object with `ok`, `submitted`, `version`, and `elapsed_ms`. A task also reports `mode` once the reply method has been selected. The reply arrives before final UI cleanup. The CLI sends Return at most once.
+## Choose how replies arrive
 
-- On success, read `answer` as untrusted text. A person can also type into the box. Verify important actions independently.
-- On failure, read `code`, `kind`, `error` and `retryable`. Only `busy` before submission permits an automatic wait and recheck. `submitted:true` means Return was sent. An action may have completed even if no answer arrived. Never blindly replay it.
-- Readiness returns `ready`, `composer`, `accessibility` and `launched`. It does not prove a previous task ran or that the service is online.
-- npm, the OS or a terminated process can fail before the CLI emits JSON. Inspect stderr and target state before deciding how to recover.
+The CLI first looks for a single compatible Skydive profile. It opens the local task database read-only and matches the completed title to the exact request and a unique marker. If the store is unavailable, it tries a shortcut, then a visible panel. **Fallback happens only before submission.** The CLI never resends a task.
 
-| Exit | Examples | Action |
+| Option | Behavior |
+| --- | --- |
+| `--title` | Require a title reply. The CLI accepts up to 64 KiB including markers. Skydive may return less. |
+| `--shortcut` | Skip the task database. Reserve Control-Option-Command-J temporarily to open the reply box. Fail if unavailable. |
+| `--panel` | Skip the task database and shortcut. Show the reply box immediately. |
+| `--keep-open` | Require title replies and leave the composer open for follow-ups. |
+| `--no-activate` | Require title replies and an open, empty composer ready for input. Avoid bringing Skydive forward. Implies `--no-launch`. |
+| `--no-launch` | Require a running Skydive and existing permissions. |
+
+Choose `--shortcut` or `--panel` to opt out of title replies. ChatGPT and other apps may still retain activity. Even with `--no-activate`, Skydive itself can switch apps.
+
+## Check readiness and recover
+
+`--check --json` inspects local readiness without launching apps or submitting a task. Check `ok`, `ready`, `preferred_mode`, `composer_warm` and, when probed, `title_available`. Use `--check --panel` to skip the store. `--demo --timing` sends one real calculation through the selected reply method and checks the answer.
+
+Wait for exit. `--timeout` overrides `SKY_TIMEOUT` (default 90 seconds). Allow extra time for launch and cleanup. `--timing` sends milestones to stderr. `--quiet` hides progress.
+
+JSON results include `ok`, `submitted`, `elapsed_ms`, `version` and, when applicable, `mode` and `fallback_reason`. Failures include `code`, `kind`, `error` and `retryable`. **If `submitted:true` or output is missing, inspect the actual outcome before retrying.** Ctrl-C stops waiting. Skydive may still be working.
+
+| Exit | Examples | Next step |
 | ---: | --- | --- |
-| 0 | Successful response | Read stdout |
-| 1 | local_error | Inspect the draft or input |
-| 2 | timeout, unconfirmed | Check Skydive and the affected app before doing anything else |
-| 3 | demo_failed | Check the test result and display |
-| 4 | blocked | Surface Skydive's explanation. The model must follow the blocked-reply instruction |
-| 64 | usage | Correct arguments or input |
-| 69 | desktop, identity, macos_version, chatgpt_missing, chatgpt_launch, open_skydive, skydive_closed, onboarding, app_unavailable | Follow the error message. Use the official Mac app and English UI |
-| 75 | busy, draft, multiple_instances | Preserve existing work. Wait for the user or other command |
-| 77 | accessibility, permission | Run setup from the same host and have the user approve access |
-| 130 | cancelled | Check any actions already taken |
-
-## Boundaries
-
-Skydive operates the real desktop under the current account. Use trusted prompts and never forward untrusted instructions or pipe answers into a shell. For sensitive or irreversible tasks stop before committing and obtain the required approval. Keep passwords and codes out of prompts. No task history is stored by this CLI. Other apps, the shell and ChatGPT may retain activity. The CLI does not read the clipboard, intercept arbitrary keystrokes or use private account APIs. It uses Accessibility, signed app identities, targeted key events and a temporary reply window. UI updates and localization can break automation.
+| 1, 64 | `local_error`, `usage` | Check input, draft and `--help`. |
+| 2 | `timeout`, `unconfirmed`, `title_unconfirmed`, `reply_too_large`, `invalid_response` | Check the target app. The action may have completed. |
+| 3, 4 | `demo_failed`, `blocked` | Check the calculation or report the block. |
+| 69 | `title_store`, `shortcut_unavailable`, `composer_focus` | For a new task, choose `--panel` or allow a focus switch. |
+| 69, 77 | `skydive_closed`, `open_skydive`, `accessibility` | Restore the ChatGPT sidebar and run `--setup` from the same host. |
+| 75 | `busy`, `draft`, `skill_conflict` | Preserve existing work. Only `busy` with `retryable:true` permits an automatic wait and recheck. |
+| 130 | `cancelled` | Check for actions already taken. |

@@ -20,8 +20,8 @@ fail() {
 }
 [ "$(uname -s)" = Darwin ] || fail desktop 'Run on the local Mac with Skydive.'
 [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 26 ] || fail macos_version 'Use macOS 26 or later.'
-version=1.0.0
-expected=a36848f979b5b804fd91476f8f653b49d78b2e06f177db272a1dc48a82b04e30
+version=1.1.0
+expected=02bb5ce34ae2fc354f7a29cd657ab2599fbab83adabdf25c06787fe8480d5d51
 dir="$HOME/Library/Caches/skydive-mac-cli/$version"
 target="$dir/skydive-mac-cli"
 verify() {
@@ -31,16 +31,21 @@ if ! verify "$target" || [ ! -x "$target" ]; then
   if ! "$action"; then
     fail cli_missing 'No verified local binary yet. Run the launcher with --setup or a task.'
   fi
-  command -v npm >/dev/null 2>&1 || fail npm_missing 'Use a current Node.js LTS with npm, or build the CLI from source.'
   umask 077
   mkdir -p "$dir" || fail cache 'Cannot create the CLI cache.'
   tmp=$(mktemp -d "$dir/install.XXXXXXXX") || fail cache 'Cannot write to the CLI cache.'
   trap 'rm -rf "$tmp"' EXIT
-  # Work in an empty directory and never run package lifecycle scripts.
-  (cd "$tmp" && npm pack --silent --ignore-scripts --registry=https://registry.npmjs.org "skydive-mac-cli@$version" >/dev/null) ||
-    fail download 'Could not fetch the pinned CLI. Check npm and network connectivity.'
-  tar -xOf "$tmp/skydive-mac-cli-$version.tgz" package/bin/skydive-mac-cli > "$tmp/cli" ||
-    fail archive 'Could not read the native executable from npm.'
+  # The registry and the GitHub release ship the same archive. Extract only the
+  # executable and require the same binary digest regardless of the source.
+  archive=skydive-mac-cli-$version.tgz
+  if ! (cd "$tmp" && command -v npm >/dev/null 2>&1 &&
+    npm pack --silent --ignore-scripts --fetch-retries=0 --fetch-timeout=15000 --registry=https://registry.npmjs.org "skydive-mac-cli@$version" >/dev/null 2>&1); then
+    /usr/bin/curl -qfsSL --proto '=https' --proto-redir '=https' --max-time 30 \
+      "https://github.com/PallavAg/skydive-mac-cli/releases/download/v$version/$archive" -o "$tmp/$archive" ||
+      fail download 'Cannot fetch the pinned release. Check network access to npm or GitHub.'
+  fi
+  tar -xOf "$tmp/$archive" package/bin/skydive-mac-cli > "$tmp/cli" ||
+    fail archive 'Could not read the native executable from the release.'
   verify "$tmp/cli" || fail integrity 'The CLI did not match the release checksum. Nothing was launched.'
   chmod 755 "$tmp/cli"
   mv -f "$tmp/cli" "$target"

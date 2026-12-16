@@ -29,7 +29,7 @@ final class Session {
   var opened = false
   var requested = false, sent = false, confirmed = false
   var prompt = ""
-  let prefix = "Task: "
+  static let prefix = "Task: "
   init(_ app: NSRunningApplication) {
     sky = app
     root = AXUIElementCreateApplication(app.processIdentifier)
@@ -118,6 +118,9 @@ final class Session {
   }
   func openComposer() throws -> AX {
     try checkInterrupt()
+    guard idle(), item("Stop Skydive and Hide Composer") == nil else {
+      throw Failure("Skydive is already in use.", 75)
+    }
     if opened {
       guard press("Show Composer") else { throw Failure("Could not open the composer.", 69) }
       requested = true
@@ -153,10 +156,23 @@ final class Session {
       event.postToPid(sky.processIdentifier)
     }
   }
+  // A running Skydive can keep its own key window while another app is frontmost.
+  // AXFocused by itself is unreliable when the composer has just reopened.
+  var warm: Bool {
+    guard let w = launcher(), let key = attr(root, "FocusedWindow"), CFEqual(w, key),
+      let editor = field(), value(editor) == ""
+    else { return false }
+    return true
+  }
+  static let coldComposer = Failure(
+    "Skydive needs keyboard focus. Use --keep-open without --no-activate if a focus switch is acceptable.",
+    69, "composer_focus")
+
   // hide() is asynchronous. Check actual focus and the typed prefix.
-  func begin(_ f: AX, conservative: Bool = false) throws -> Bool {
+  func begin(_ f: AX, conservative: Bool = false, noActivate: Bool = false) throws -> Bool {
     guard value(f) == "" else { return false }
     if !on(f, "Focused") {
+      guard !noActivate else { return false }
       _ = sky.hide()
       pauseFor(conservative ? 0.42 : 0.045)
       waitFor(0.25) { !self.sky.isActive }
@@ -169,13 +185,22 @@ final class Session {
       if conservative { pauseFor(0.38) }
     }
     guard let target = field(), value(target) == "", item("Stop Voice") == nil else { return false }
-    try key(0, prefix)
-    return waitFor(0.5) { on(target, "Focused") && value(target) == self.prefix }
+    if noActivate && (!warm || !on(target, "Focused")) { return false }
+    try key(0, Self.prefix)
+    return waitFor(0.5) { on(target, "Focused") && value(target) == Self.prefix }
   }
-  func prepare(_ instructions: String) throws {
+  func prepare(_ instructions: String, preferWarm: Bool = false, noActivate: Bool = false) throws {
+    try checkTaskLength(instructions)
+    if noActivate && (opened || !warm) { throw Self.coldComposer }
     let initial = try openComposer()
-    prompt = prefix + instructions
-    if try !begin(initial) {
+    if preferWarm && warm && !on(initial, "Focused") {
+      _ = AXUIElementSetAttributeValue(initial, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+      waitFor(0.12) { on(initial, "Focused") }
+    }
+    if noActivate && (!warm || !on(initial, "Focused")) { throw Self.coldComposer }
+    prompt = Self.prefix + instructions
+    if try !begin(initial, noActivate: noActivate) {
+      if noActivate { throw Self.coldComposer }
       try checkInterrupt()
       guard let fresh = field(), value(fresh) == "", idle() else {
         throw Failure("Focus changed. No task submitted.", 75)
@@ -186,13 +211,13 @@ final class Session {
       }
     }
     try checkInterrupt()
-    guard let editor = field(), on(editor, "Focused"), value(editor) == prefix else {
+    guard let editor = field(), on(editor, "Focused"), value(editor) == Self.prefix else {
       throw Failure("Unverified draft. Return withheld.")
     }
     console.stage("Focus verified", live: "Preparing task")
     let status = AXUIElementSetAttributeValue(
       editor, "AXSelectedText" as CFString, instructions as CFString)
-    if status != .success && value(editor) == prefix {
+    if status != .success && value(editor) == Self.prefix {
       var chunk = ""
       for scalar in instructions.unicodeScalars {
         if chunk.utf16.count + scalar.utf16.count > 24 {
@@ -210,11 +235,13 @@ final class Session {
   }
   func submit() throws {
     try checkInterrupt()
-    guard let draft = field(), on(draft, "Focused"), value(draft) == prompt,
+    guard let draft = field(), on(draft, "Focused"), let actual = value(draft), actual == prompt,
       item("Stop Voice") == nil
     else {
       throw Failure("The draft or focus changed. Return withheld.")
     }
+    // Keep the editor’s actual UTF-8 bytes for the binary SQLite match.
+    prompt = actual
     // Submit at most once, even if the UI is slow to acknowledge.
     try key(36)
     sent = true

@@ -5,10 +5,11 @@ base=$(mktemp -d)
 trap 'rm -rf "$base"' EXIT
 export HOME="$base/home"
 mkdir -p "$HOME" "$base/testbin"
+export release="$(node -p 'require("./package.json").version')"
 export fixture="$base/fixture.tgz"
 cat >"$base/testbin/npm" <<'EOF'
 #!/bin/sh
-cp "$fixture" skydive-mac-cli-1.0.0.tgz
+cp "$fixture" "skydive-mac-cli-$release.tgz"
 EOF
 chmod +x "$base/testbin/npm"
 export PATH="$base/testbin:$PATH"

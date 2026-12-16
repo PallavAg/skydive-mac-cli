@@ -1,6 +1,6 @@
 {
   "name": "skydive-mac-cli",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Run Mac desktop tasks from a shell or AI agent with ChatGPT Skydive. Native Swift, JSON results, portable agent skill.",
   "license": "MIT",
   "author": "PallavAg",

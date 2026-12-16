@@ -1,4 +1,4 @@
 interface:
   display_name: "Skydive for Mac"
-  short_description: "Run Mac desktop tasks through ChatGPT Skydive"
-  default_prompt: "Use $skydive-mac-cli to check Skydive readiness and run a desktop task on this Mac."
+  short_description: "Run Mac tasks and return text, lists or JSON"
+  default_prompt: "Use $skydive-mac-cli to read a visible Mac app or perform my requested desktop task, then verify the result."

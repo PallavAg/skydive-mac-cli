@@ -6,6 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 unset SKY_TIMEOUT
 "$bin" --help | grep -q -- '--panel'
+"$bin" --help | grep -q -- '--no-activate'
 "$bin" --version | grep -Eq '^skydive-mac-cli [0-9]+\.[0-9]+\.[0-9]+$'
 "$bin" --json --version >"$tmp/version"
 test "$(plutil -extract ok raw "$tmp/version")" = true
@@ -40,6 +41,25 @@ invalid setup --demo
 invalid --project --check
 invalid --check extra
 invalid --demo extra
+invalid --title --panel example
+invalid --title setup
+invalid --title --setup
+invalid --title --keep-open --check
+invalid --no-activate --panel example
+invalid --keep-open --shortcut example
+invalid --panel --shortcut example
+invalid --title --shortcut example
+invalid --shortcut setup
+invalid --format --demo
+invalid --format lines --check
+invalid --format json --demo
+invalid --format unknown example
+invalid --format text --format json example
+invalid --format
+invalid --keep-open --check
+invalid --title --no-activate
+printf '%08192d' 0 >"$tmp/long"
+invalid --title - <"$tmp/long"
 invalid --unknown
 invalid a b
 invalid - </dev/null
