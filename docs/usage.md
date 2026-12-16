@@ -12,13 +12,23 @@ npx -y skydive-mac-cli@1.0.0 --demo --timing
 
 For regular use, install once with `npm install -g skydive-mac-cli@1.0.0` or [build locally](../CONTRIBUTING.md). The GitHub binary has an ad hoc signature. It is not Developer ID signed or notarized. If Gatekeeper blocks a download, review the source and build locally.
 
-**What setup does**
+**One-command agent setup**
+
+`npx -y skydive-mac-cli setup` installs the three bundled skill files under `~/.agents/skills/skydive-mac-cli` and inside the standard Claude Code and Cursor directories if those apps are detected. It caches the matching universal binary for reuse and runs desktop setup. `setup --project` targets the current directory and leaves the launcher to prepare its own cache on first use. No shell startup changes. The installer reuses identical files and stops on differences. Inspect any existing customizations before replacing an old version. To uninstall, remove only these skill directories and the versioned cache created by this tool. npm's own cache is separate.
+
+`--setup` checks the desktop without installing a skill. If you already have the CLI, any agent can invoke it directly. Use `--json` for machine-readable results. A `skill_paths` array indicates the installed locations even when the desktop still needs attention.
+
+**Desktop setup**
 
 1. Checks the desktop session and requests macOS Accessibility for the calling host when needed. In System Settings → Privacy & Security → Accessibility, approve only a trusted terminal or agent. Reopen that host if macOS requires it and rerun setup.
 2. Finds the signed Skydive process. If closed, opens the signed ChatGPT desktop app and activates its **Open Skydive** button. This may switch the active window and move the pointer. Keep ChatGPT's sidebar visible. If ChatGPT is minimized, restore it. Finish first-time sign-in and Skydive onboarding in ChatGPT. The CLI cannot supply missing account access.
 3. Checks the Session menu and existing draft. Skydive needs its own Screen Recording and Accessibility or Device Control grants. The CLI cannot verify another app's individual grants. The demo uses a real request and verifies the returned number.
 
 Use `--check` for observation only. Normal tasks can also start Skydive and prompt for missing host permissions. Pass `--no-launch` to suppress both. A new composer may briefly start voice if configured. The CLI switches a newly opened voice session to text. A microphone is optional.
+
+## Installed skill
+
+The bundled launcher checks a private, versioned copy under `~/Library/Caches/skydive-mac-cli` on first use. When absent, it uses npm without install hooks and checks the executable hash before running. A passive `--check` returns `cli_missing` if this cache is empty. Cache, download, archive and integrity failures stop before submission. The launcher never edits PATH. Deleting this cache removes that copy. The native CLI itself does not use the network.
 
 ## Using the command
 

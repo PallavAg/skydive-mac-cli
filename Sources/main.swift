@@ -83,6 +83,16 @@ func run() throws {
   defer { console.erase() }
   signal(SIGPIPE, SIG_IGN)
   installSignals()
+  if options.install {
+    do { try Installer.install(project: options.project) } catch let error as Failure {
+      throw error
+    } catch {
+      throw Failure(
+        "Could not install the bundled skill. Verify destination permissions and use --setup for app-only setup.",
+        69, "installer")
+    }
+    if !options.json { print("Skill ready in " + Installer.installed.joined(separator: ", ")) }
+  }
   let (target, cold) = try Setup.resolve(options)
   let session = Session(target)
   if cold {
@@ -101,7 +111,8 @@ func run() throws {
     } else {
       print(session.opened ? "Ready (composer closed)" : "Ready (empty composer)")
       if options.setup {
-        print("Test a real task with --demo. Use --json to read answers in an agent.")
+        if options.install { print("Open a new agent session and ask it to use Skydive.") }
+        print("Try a real task with npx -y skydive-mac-cli --demo")
       }
     }
     return

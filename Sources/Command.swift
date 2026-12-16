@@ -8,6 +8,8 @@ let version = "1.0.0"
 let help = """
   skydive-mac-cli  ·  Send a desktop task to Skydive and print the answer
 
+    skydive-mac-cli setup          Install the agent skill and prepare Skydive
+    skydive-mac-cli setup --project  Install only in the current project
     skydive-mac-cli [options] "task"
     skydive-mac-cli [options] -    Read the task from stdin
     skydive-mac-cli --demo         Solve a fresh on-screen problem
@@ -55,7 +57,7 @@ struct Failure: Error {
 }
 
 struct Options {
-  var setup = false, noLaunch = false
+  var setup = false, noLaunch = false, install = false, project = false
   var demo = false, check = false, panel = false, timing = false, quiet = false, json = false
   var task = ""
   let timeout: Double
@@ -76,6 +78,10 @@ struct Options {
       case "--check": check = true
       case "--timing": timing = true
       case "--quiet": quiet = true
+      case "setup":
+        install = true
+        setup = true
+      case "--project": project = true
       case "--setup": setup = true
       case "--no-launch": noLaunch = true
       case "--demo": demo = true
@@ -94,7 +100,7 @@ struct Options {
     }
     timeout = n
     let modes = [check, demo, setup].filter { $0 }.count
-    guard !(setup && noLaunch), positional.count + modes == 1 else {
+    guard !project || install, !(setup && noLaunch), positional.count + modes == 1 else {
       throw Failure(
         "Provide one quoted task, - for stdin, --demo, --setup or --check. See skydive-mac-cli --help.",
         64)
@@ -172,6 +178,7 @@ final class Console {
     obj["version"] = version
     obj["submitted"] = submitted
     if let mode { obj["mode"] = mode }
+    if !Installer.installed.isEmpty { obj["skill_paths"] = Installer.installed }
     obj["elapsed_ms"] = ms
     if var data = try? JSONSerialization.data(
       withJSONObject: obj, options: [.sortedKeys, .withoutEscapingSlashes])

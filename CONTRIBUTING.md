@@ -15,10 +15,11 @@ Tests in CI use no Skydive account, desktop interaction or publication credentia
 
 ## Source map
 
+- `Sources/Installer.swift` installs the packaged agent instructions without touching PATH.
 - `Sources/Setup.swift` checks permissions, verifies app identities and starts Skydive via ChatGPT.
 - `Sources/Session.swift` checks the composer, sends one verified draft and cleans up on exit.
 - `Sources/Reply.swift` owns the native panel and temporary Carbon shortcut.
 - `Sources/Command.swift` parses inputs, guards concurrency and formats machine output.
 - `Sources/main.swift` coordinates the run and the reply deadline.
 
-For a release, keep the version in the executable, package metadata and portable skill in sync. Use a clean checkout and run the tests above. Build with `make universal`, then inspect `npm pack --dry-run`. npm ships the executable and skill with no install scripts. Exclude local logs, configuration and all personal data. Release archives use an ad hoc signature and checksums. Report any OS, keyboard or Skydive version differences with a minimal example that contains no secrets or personal screenshots.
+For a release, keep the version in the executable, package metadata and portable skill in sync. Use a clean checkout and run the tests above. Build with `make universal`. Set the expected SHA-256 in `skills/skydive-mac-cli/scripts/run` to the digest of that exact release binary. Preserve it through publication. CI rebuilds may have different signatures. Then inspect `npm pack --dry-run`. npm ships the executable and skill with no install scripts. Exclude local logs, configuration and all personal data. Release archives use an ad hoc signature and checksums. Report any OS, keyboard or Skydive version differences with a minimal example that contains no secrets or personal screenshots.

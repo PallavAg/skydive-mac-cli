@@ -35,6 +35,9 @@ invalid --check --demo
 invalid --setup --check
 invalid --setup --no-launch
 invalid --setup foo
+invalid setup foo
+invalid setup --demo
+invalid --project --check
 invalid --check extra
 invalid --demo extra
 invalid --unknown

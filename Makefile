@@ -42,6 +42,7 @@ install: build/$(NAME)
 .PHONY: test-package desktop
 test-package: universal
 	/bin/sh tests/package.sh
+	/bin/sh tests/launcher.sh
 
 desktop: build/$(NAME)
 	/bin/sh tests/desktop.sh

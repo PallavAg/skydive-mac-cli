@@ -3,7 +3,7 @@
 Give [ChatGPT Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac) a task on your Mac. Get the answer back as text or JSON in any shell-capable agent.
 
 ```sh
-npx -y skydive-mac-cli --setup
+npx -y skydive-mac-cli setup
 npx -y skydive-mac-cli --json "Read the Departures window. Which express leaves next after 09:00?"
 ```
 
@@ -17,15 +17,17 @@ Actual [sample board](https://github.com/PallavAg/skydive-mac-cli/blob/main/Exam
 
 ## Set up an agent
 
-Paste this into your agent or send it the [skill](https://github.com/PallavAg/skydive-mac-cli/blob/main/skills/skydive-mac-cli/SKILL.md).
+`setup` installs the skill in `~/.agents/skills` and detected Claude Code and Cursor directories, caches the CLI and checks Skydive. Use `setup --project` for the current project only. No PATH changes. Start a new agent session to pick up the skill.
 
-> Set up https://github.com/PallavAg/skydive-mac-cli on this Mac. Follow AGENTS.md, install the skill for this project and verify readiness.
+> Set up https://github.com/PallavAg/skydive-mac-cli on this Mac. Follow AGENTS.md and verify readiness.
+
+Alternatively, install just the [skill](https://skills.sh/pallavag/skydive-mac-cli/skydive-mac-cli) for other compatible agents.
 
 ```sh
 npx -y skills add PallavAg/skydive-mac-cli --skill skydive-mac-cli -y
 ```
 
-Add `-g` for a user-wide skill. No skill loader? Read the same instructions as Markdown and use the CLI directly. [Native downloads](https://github.com/PallavAg/skydive-mac-cli/releases/latest) work without Node.
+No skill loader? Read [SKILL.md](https://github.com/PallavAg/skydive-mac-cli/blob/main/skills/skydive-mac-cli/SKILL.md) and use the CLI directly. [Native downloads](https://github.com/PallavAg/skydive-mac-cli/releases/latest) work without Node.
 
 ## Before running
 
