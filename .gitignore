@@ -1,0 +1,11 @@
+.DS_Store
+/build/
+/bin/
+*.tgz
+*.zip
+*.log
+node_modules/
+.swiftpm/
+.build/
+.env*
+.npmrc

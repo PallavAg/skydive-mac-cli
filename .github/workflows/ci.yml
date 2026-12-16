@@ -1,0 +1,24 @@
+name: CLI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check Swift and compile sample
+        run: |
+          xcrun swiftc -swift-version 5 -warnings-as-errors -typecheck Sources/*.swift
+          xcrun swiftc -typecheck Examples/Departures.swift
+      - name: Test argument handling and JSON output
+        run: make test
+      - name: Verify both architectures and run the packed CLI offline
+        run: make test-package

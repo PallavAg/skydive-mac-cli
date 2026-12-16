@@ -1,0 +1,17 @@
+{
+  "name": "skydive-mac-cli",
+  "version": "1.0.0",
+  "description": "Run Mac desktop tasks from a shell or AI agent with ChatGPT Skydive. Native Swift, JSON results, portable agent skill.",
+  "license": "MIT",
+  "author": "PallavAg",
+  "repository": {"type": "git", "url": "git+https://github.com/PallavAg/skydive-mac-cli.git"},
+  "bugs": {"url": "https://github.com/PallavAg/skydive-mac-cli/issues"},
+  "homepage": "https://github.com/PallavAg/skydive-mac-cli#readme",
+  "keywords": ["skydive", "macos", "chatgpt", "computer-use", "agent-skills", "cli", "desktop-automation", "swift"],
+  "bin": {"skydive-mac-cli": "bin/skydive-mac-cli"},
+  "os": ["darwin"],
+  "cpu": ["arm64","x64"],
+  "files": ["bin/skydive-mac-cli", "skills/skydive-mac-cli", "docs/usage.md"],
+  "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
+  "scripts": {"test": "make test", "build":"make universal"}
+}
